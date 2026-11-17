@@ -1,4 +1,3 @@
-import { Button } from "@workspace/ui/components/button"
 import { SidebarInset, SidebarProvider } from "@workspace/ui/components/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import { AppHeader } from "./components/app-header"
@@ -12,11 +11,11 @@ export function App() {
           <AppHeader />
           <div className="flex min-h-svh p-6">
             <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-              <div>
-                <h1 className="font-medium">Project ready!</h1>
-                <p>You may now add components and start building.</p>
-                <p>We&apos;ve already added the button component for you.</p>
-                <Button className="mt-2">Button</Button>
+              <div className="p-8">
+                <h1 className="text-3xl font-bold">Today</h1>
+                <p className="text-sm text-muted-foreground">Today</p>
+                <h2 className="mt-6 font-medium">Task</h2>
+
               </div>
               <div className="font-mono text-xs text-muted-foreground">
                 (Press <kbd>d</kbd> to toggle dark mode)
