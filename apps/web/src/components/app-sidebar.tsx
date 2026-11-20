@@ -13,7 +13,7 @@ export function AppSidebar() {
   return (
     <Sidebar>
       <SidebarHeader />
-      <UserAvatar name="taro" src="huiu" ></UserAvatar>
+      <UserAvatar name="taro" src="huiu"></UserAvatar>
       <SidebarContent>
         <SidebarGroup />
         <TodoStatusButton icon="today" label="Today" count={4} selected />

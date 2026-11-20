@@ -27,7 +27,11 @@ const projects: Project[] = [
   { name: "Work", color: "#5b8def", todos: ["Write report", "Review PR"] },
   { name: "Personal", color: "#4caf6e", todos: ["Buy groceries"] },
   { name: "Fitness", color: "#e9a23b", todos: ["Morning run", "Stretch"] },
-  { name: "Fighting", color: "#cf38bf", todos: ["Fight against society", "Fuck"] }
+  {
+    name: "Fighting",
+    color: "#cf38bf",
+    todos: ["Fight against society", "Fuck"],
+  },
 ]
 
 export function NavProjects() {
@@ -39,7 +43,10 @@ export function NavProjects() {
           <Collapsible key={project.name} render={<SidebarMenuItem />}>
             <CollapsibleTrigger
               render={
-                <SidebarMenuButton size="lg" className="group/trigger text-base" />
+                <SidebarMenuButton
+                  size="lg"
+                  className="group/trigger text-base"
+                />
               }
             >
               <span
