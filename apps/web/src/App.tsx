@@ -3,6 +3,7 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { AppHeader } from "./components/app-header"
 import { TaskRow, type Priority } from "./components/task-row"
 import { useState } from "react"
+import { AddTaskInput } from "./components/add-task-input"
 
 type Task = {
   id: number
@@ -58,6 +59,17 @@ export function App() {
       )
     )
   }
+  const addTask = (title: string) => {
+    const newTask: Task = {
+      id: Date.now(),
+      title,
+      priority: "Medium",
+      project: "Personal",
+      due: "Today",
+      done: false,
+    }
+    setTasks((prev) => [...prev, newTask])
+  }
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -80,6 +92,7 @@ export function App() {
                 onToggle={() => toggleTask(task.id)}
               />
             ))}
+            <AddTaskInput onAdd={addTask} />
           </div>
           <div className="font-mono text-xs text-muted-foreground">
             (Press <kbd>d</kbd> to toggle dark mode)
