@@ -4,6 +4,8 @@
 
 - 作業ブランチ: `feat/plan-a-today`
 - 作業前の画面: [PC 幅](screenshots/before-desktop.png) / [スマホ幅](screenshots/before-mobile.png)（2026-11-24 撮影）
+- 目指す画面: [案Aのモックアップ](screenshots/target-plan-a.png)（実際のアプリではなく、比較ページのモックアップを撮ったもの）
+- 部品の配置のロードマップ: [roadmap-plan-a.md](roadmap-plan-a.md)（目標画面のどこにどの部品を置くか）
 - 3案の比較とモックアップ: https://claude.ai/artifact/Sh4jY4XnbL6SUoWzynjUVM （非公開ページ）
 
 ## 目次
