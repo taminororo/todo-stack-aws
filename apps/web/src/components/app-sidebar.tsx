@@ -12,8 +12,9 @@ import { UserAvatar } from "./user-avatar"
 export function AppSidebar() {
   return (
     <Sidebar>
-      <SidebarHeader />
-      <UserAvatar name="taro" src="huiu"></UserAvatar>
+      <SidebarHeader>
+        <UserAvatar name="taro"></UserAvatar>
+      </SidebarHeader>
       <SidebarContent>
         <SidebarGroup />
         <TodoStatusButton icon="today" label="Today" count={4} selected />

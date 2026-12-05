@@ -16,7 +16,7 @@ type UserAvatarProps = {
 export function UserAvatar({ name, src, className }: UserAvatarProps) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <Avatar className="size-10">
+      <Avatar className="size-8">
         {src && <AvatarImage src={src} alt={name} />}
         <AvatarFallback className="bg-muted text-muted-foreground">
           <User className="size-5" />
