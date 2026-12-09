@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Check, Plus, X } from "lucide-react"
-import type { Subtask } from "./task-row"
+import type { Subtask } from "@/lib/types"
 
 type SubtaskListProps = {
   subtasks: Subtask[]

@@ -5,19 +5,18 @@ import {
   CollapsibleTrigger,
 } from "@workspace/ui/components/collapsible"
 import { SubtaskList } from "./subtask-list"
+import type { Priority, Subtask } from "@/lib/types"
 
 const PRIORITY_STYLES = {
-  High: "bg-red-100 text-red-700",
-  Medium: "bg-amber-100 text-amber-700",
-  Low: "bg-blue-100 text-blue-700",
+  high: "bg-red-100 text-red-700",
+  medium: "bg-amber-100 text-amber-700",
+  low: "bg-blue-100 text-blue-700",
 }
 
-export type Priority = keyof typeof PRIORITY_STYLES
-
-export type Subtask = {
-  id: string
-  title: string
-  done: boolean
+const PRIORITY_LABELS = {
+  high: "High",
+  medium: "Medium",
+  low: "Low",
 }
 
 type TaskRowProps = {
@@ -71,7 +70,7 @@ export function TaskRow({
             <span
               className={`rounded px-1.5 text-xs ${PRIORITY_STYLES[priority]}`}
             >
-              {priority}
+              {PRIORITY_LABELS[priority]}
             </span>
             <span className="rounded bg-gray-100 px-1.5 text-xs text-gray-600">
               {project}

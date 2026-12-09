@@ -1,7 +1,8 @@
 import { SidebarInset, SidebarProvider } from "@workspace/ui/components/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import { AppHeader } from "./components/app-header"
-import { TaskRow, type Priority, type Subtask } from "./components/task-row"
+import { TaskRow } from "./components/task-row"
+import type { Priority, Subtask } from "@/lib/types"
 import { useState } from "react"
 import { AddTaskInput } from "./components/add-task-input"
 
@@ -20,7 +21,7 @@ const initialTasks: Task[] = [
   {
     id: "1",
     title: "Update fitness schedule",
-    priority: "Low",
+    priority: "low",
     project: "Personal",
     due: "Today",
     done: false,
@@ -29,7 +30,7 @@ const initialTasks: Task[] = [
   {
     id: "2",
     title: "Draft team update email",
-    priority: "Medium",
+    priority: "medium",
     project: "Work",
     due: "Today",
     done: false,
@@ -41,7 +42,7 @@ const initialTasks: Task[] = [
   {
     id: "3",
     title: "Plan weekly meal prep",
-    priority: "High",
+    priority: "high",
     project: "Personal",
     due: "Today",
     done: false,
@@ -50,7 +51,7 @@ const initialTasks: Task[] = [
   {
     id: "4",
     title: "Review project proposal",
-    priority: "High",
+    priority: "high",
     project: "Work",
     due: "Today",
     done: true,
@@ -62,7 +63,7 @@ const initialTasks: Task[] = [
   {
     id: "5",
     title: "Brainstorm new campaign",
-    priority: "Medium",
+    priority: "medium",
     project: "Personal",
     due: "Today",
     done: false,
@@ -87,7 +88,7 @@ export function App() {
     const newTask: Task = {
       id: crypto.randomUUID(),
       title,
-      priority: "Medium",
+      priority: "medium",
       project: "Personal",
       due: "Today",
       done: false,
