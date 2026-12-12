@@ -2,85 +2,26 @@ import { SidebarInset, SidebarProvider } from "@workspace/ui/components/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import { AppHeader } from "./components/app-header"
 import { TaskRow } from "./components/task-row"
-import type { Priority, Subtask } from "@/lib/types"
+import type { Task, Subtask } from "@/lib/types"
 import { useState } from "react"
 import { AddTaskInput } from "./components/add-task-input"
-
-type Task = {
-  id: string
-  title: string
-  priority: Priority
-  project: string
-  due: string
-  done: boolean
-  subtasks: Subtask[]
-}
-
-// mock data
-const initialTasks: Task[] = [
-  {
-    id: "1",
-    title: "Update fitness schedule",
-    priority: "low",
-    project: "Personal",
-    due: "Today",
-    done: false,
-    subtasks: [],
-  },
-  {
-    id: "2",
-    title: "Draft team update email",
-    priority: "medium",
-    project: "Work",
-    due: "Today",
-    done: false,
-    subtasks: [
-      { id: "1", title: "Collect weekly highlights", done: false },
-      { id: "2", title: "Write first draft", done: false },
-    ],
-  },
-  {
-    id: "3",
-    title: "Plan weekly meal prep",
-    priority: "high",
-    project: "Personal",
-    due: "Today",
-    done: false,
-    subtasks: [],
-  },
-  {
-    id: "4",
-    title: "Review project proposal",
-    priority: "high",
-    project: "Work",
-    due: "Today",
-    done: true,
-    subtasks: [
-      { id: "1", title: "Read the draft", done: true },
-      { id: "2", title: "Leave comments", done: true },
-    ],
-  },
-  {
-    id: "5",
-    title: "Brainstorm new campaign",
-    priority: "medium",
-    project: "Personal",
-    due: "Today",
-    done: false,
-    subtasks: [
-      { id: "1", title: "List target audiences", done: true },
-      { id: "2", title: "Sketch three concepts", done: false },
-      { id: "3", title: "Pick a shortlist", done: false },
-    ],
-  },
-]
+import { toDateKey } from "@/lib/date"
+import { createSampleData } from "@/data/sample"
 
 export function App() {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks)
+  const [today] = useState(() => toDateKey(new Date()))
+  const [initial] = useState(() => createSampleData(today))
+  const [tasks, setTasks] = useState<Task[]>(initial.tasks)
   const toggleTask = (id: string) => {
     setTasks((prev) =>
       prev.map((task) =>
-        task.id === id ? { ...task, done: !task.done } : task
+        task.id === id
+          ? {
+              ...task,
+              completedAt:
+                task.completedAt === null ? new Date().toISOString() : null,
+            }
+          : task
       )
     )
   }
@@ -88,10 +29,13 @@ export function App() {
     const newTask: Task = {
       id: crypto.randomUUID(),
       title,
+      notes: "",
       priority: "medium",
-      project: "Personal",
-      due: "Today",
-      done: false,
+      projectId: null,
+      due: today,
+      completedAt: null,
+      repeat: null,
+      createdAt: new Date().toISOString(),
       subtasks: [],
     }
     setTasks((prev) => [...prev, newTask])
@@ -138,7 +82,7 @@ export function App() {
   }
   return (
     <SidebarProvider>
-      <AppSidebar />
+      <AppSidebar projects={initial.projects} />
       <SidebarInset>
         <main>
           <AppHeader />
@@ -150,12 +94,8 @@ export function App() {
             {tasks.map((task) => (
               <TaskRow
                 key={task.id}
-                title={task.title}
-                priority={task.priority}
-                project={task.project}
-                due={task.due}
-                done={task.done}
-                subtasks={task.subtasks}
+                task={task}
+                project={initial.projects.find((p) => p.id === task.projectId)}
                 onToggle={() => toggleTask(task.id)}
                 onToggleSubtask={(subtaskId) =>
                   toggleSubtask(task.id, subtaskId)

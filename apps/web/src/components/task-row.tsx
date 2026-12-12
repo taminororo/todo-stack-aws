@@ -1,11 +1,11 @@
 import { Calendar, Check, ChevronDown, ListChecks } from "lucide-react"
+import type { Project, Task } from "@/lib/types"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@workspace/ui/components/collapsible"
 import { SubtaskList } from "./subtask-list"
-import type { Priority, Subtask } from "@/lib/types"
 
 const PRIORITY_STYLES = {
   high: "bg-red-100 text-red-700",
@@ -20,12 +20,8 @@ const PRIORITY_LABELS = {
 }
 
 type TaskRowProps = {
-  title: string
-  priority: Priority
-  project: string
-  due: string
-  done: boolean
-  subtasks: Subtask[]
+  task: Task
+  project: Project | undefined
   onToggle: () => void
   onToggleSubtask: (subtaskId: string) => void
   onDeleteSubtask: (subtaskId: string) => void
@@ -33,17 +29,15 @@ type TaskRowProps = {
 }
 
 export function TaskRow({
-  title,
-  priority,
+  task,
   project,
-  due,
-  done,
-  subtasks,
   onToggle,
   onToggleSubtask,
   onDeleteSubtask,
   onAddSubtask,
 }: TaskRowProps) {
+  const { title, priority, subtasks } = task
+  const done = task.completedAt !== null
   const doneCount = subtasks.filter((subtask) => subtask.done).length
   const hasSubtasks = subtasks.length > 0
   return (
@@ -72,9 +66,11 @@ export function TaskRow({
             >
               {PRIORITY_LABELS[priority]}
             </span>
-            <span className="rounded bg-gray-100 px-1.5 text-xs text-gray-600">
-              {project}
-            </span>
+            {project && (
+              <span className="rounded bg-gray-100 px-1.5 text-xs text-gray-600">
+                {project.name}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-6 px-4">
             <CollapsibleTrigger
@@ -88,7 +84,7 @@ export function TaskRow({
             </CollapsibleTrigger>
             <div className="flex w-20 items-center justify-end gap-1 text-sm text-muted-foreground">
               <Calendar className="size-4" />
-              <span>{due}</span>
+              <span>{task.due ?? ""}</span>
             </div>
           </div>
         </div>
