@@ -1,4 +1,5 @@
 import { Calendar, Check, ChevronDown, ListChecks } from "lucide-react"
+import type { Project, Task } from "@/lib/types"
 import {
   Collapsible,
   CollapsibleContent,
@@ -7,26 +8,20 @@ import {
 import { SubtaskList } from "./subtask-list"
 
 const PRIORITY_STYLES = {
-  High: "bg-red-100 text-red-700",
-  Medium: "bg-amber-100 text-amber-700",
-  Low: "bg-blue-100 text-blue-700",
+  high: "bg-red-100 text-red-700",
+  medium: "bg-amber-100 text-amber-700",
+  low: "bg-blue-100 text-blue-700",
 }
 
-export type Priority = keyof typeof PRIORITY_STYLES
-
-export type Subtask = {
-  id: string
-  title: string
-  done: boolean
+const PRIORITY_LABELS = {
+  high: "High",
+  medium: "Medium",
+  low: "Low",
 }
 
 type TaskRowProps = {
-  title: string
-  priority: Priority
-  project: string
-  due: string
-  done: boolean
-  subtasks: Subtask[]
+  task: Task
+  project: Project | undefined
   onToggle: () => void
   onToggleSubtask: (subtaskId: string) => void
   onDeleteSubtask: (subtaskId: string) => void
@@ -34,17 +29,15 @@ type TaskRowProps = {
 }
 
 export function TaskRow({
-  title,
-  priority,
+  task,
   project,
-  due,
-  done,
-  subtasks,
   onToggle,
   onToggleSubtask,
   onDeleteSubtask,
   onAddSubtask,
 }: TaskRowProps) {
+  const { title, priority, subtasks } = task
+  const done = task.completedAt !== null
   const doneCount = subtasks.filter((subtask) => subtask.done).length
   const hasSubtasks = subtasks.length > 0
   return (
@@ -71,11 +64,13 @@ export function TaskRow({
             <span
               className={`rounded px-1.5 text-xs ${PRIORITY_STYLES[priority]}`}
             >
-              {priority}
+              {PRIORITY_LABELS[priority]}
             </span>
-            <span className="rounded bg-gray-100 px-1.5 text-xs text-gray-600">
-              {project}
-            </span>
+            {project && (
+              <span className="rounded bg-gray-100 px-1.5 text-xs text-gray-600">
+                {project.name}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-6 px-4">
             <CollapsibleTrigger
@@ -89,7 +84,7 @@ export function TaskRow({
             </CollapsibleTrigger>
             <div className="flex w-20 items-center justify-end gap-1 text-sm text-muted-foreground">
               <Calendar className="size-4" />
-              <span>{due}</span>
+              <span>{task.due ?? ""}</span>
             </div>
           </div>
         </div>
