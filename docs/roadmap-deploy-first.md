@@ -9,7 +9,28 @@
 - バックエンドは無く、データはブラウザの localStorage に置く設計なので、AWS 側は静的ファイルを置く場所（S3）と配信（CloudFront）だけで足ります。
 - おすすめは「いまのビルドを、先に1回デプロイする」ことです。そのあとで画面の作業を進め、変更するたびに自動でデプロイされる形にします。デプロイの流れ（CI/CD）の勉強にもなるためです。
 
+## あなたのアカウントの種類（調査結果）
+
+あなたのアカウントは、AWS の新しいサインアップ方式（Sign up for AWS (new)）で作られたもので、AWS の資料では「プロジェクト」と呼ばれているものと思われます。従来のアカウントとの違いのうち、このデプロイに関係するものは次のとおりです。
+
+| 点 | 内容 | このデプロイへの影響 |
+|---|---|---|
+| リージョンが決められている | 連絡先の住所の国で自動的に決まる。日本ならシドニー（`ap-southeast-2`）。ほかに使えるのは `us-east-1` と `us-west-2` だけ | 東京リージョン（`ap-northeast-1`）は使えない。S3 はシドニーに作る |
+| 使えるサービスが限られる | S3、CloudFront、IAM、STS、ACM、Route 53、CloudFormation、CodeBuild、Budgets などは使える。IAM Identity Center と Organizations は使えない | このアプリに必要なものは、すべて使える。`aws configure sso`（Identity Center 経由）は使えない |
+| CloudFront の機能に制限がある | Lambda@Edge は使えない。CloudFront と AWS WAF の組み合わせも使えない | このアプリでは使わない |
+| 複数リージョンにまたがる機能が使えない | 1つのリージョンの中で完結する構成にする | 独自ドメインの証明書（ACM）は `us-east-1` に作る必要があるが、`us-east-1` は使える |
+| IAM のロールは作れる | 禁止されているのは、`role/managed/` というパスの下のロールだけ | 段階4の IAM ロールは、パスを付けずに作れば問題ないはず |
+| 無料プランには期限がある | 無料プラン（Free plan）は、6か月が過ぎるか、クレジットを使い切ると、アカウントが自動で閉じる。データは 90 日間残り、その間に有料プラン（Paid plan）へ上げれば維持できる | 自分がどちらのプランかを、段階1で確認する |
+
+調べたことと、調べていないことを分けます。
+
+- 確認した: 上の表の内容は、AWS の公式資料に書かれている（末尾の出典を参照）。
+- 確認できていない: GitHub Actions 用の OIDC プロバイダ（段階4）を作れるか。公式の制限（SCP）には、これを禁止する記述は見つからなかったが、実際に作ってみないと断定できない。段階4の最初に試す。
+- 確認できていない: 手元の AWS CLI で、どの認証方法が使えるか。Identity Center は使えないので、IAM ユーザーのアクセスキーか、コンソールのサインイン情報を使う方法になる。段階1で試す。
+
 ## 用語
+
+- プロジェクト: AWS の新しいサインアップ方式で作られるアカウントを、AWS の資料はこう呼ぶ。リージョンやサービスが、あらかじめ決められている。
 
 - S3: ファイルを置く AWS の倉庫（ストレージ）。ここに `dist/` の中身を置く。
 - CloudFront: 世界中のサーバーからファイルを配信する仕組み（CDN）。HTTPS で見せるために使う。
@@ -44,17 +65,36 @@ refactor: switch App to the new Task type and sample data
 
 ### 段階1 AWS の準備
 
-1. AWS アカウントを作る（すでにあれば省略）。
-2. ルートユーザーに MFA（多要素認証）を設定し、日常の作業にはルートユーザーを使わない。IAM Identity Center か、IAM ユーザーを作って使う。
-3. 予算アラートを先に作る（Billing の Budgets。たとえば月 5 ドルを超えそうなら通知）。理由は、設定ミスで課金が増えたときに、早く気づくためです。
-4. AWS CLI を入れて、`aws configure`（または `aws configure sso`）で認証する。`aws sts get-caller-identity` が通れば成功。
-5. リージョンを決める。S3 は東京（`ap-northeast-1`）で構いません。CloudFront はグローバルです。
+個人用の AWS アカウント（プロジェクト）がすでにあるので、アカウントの作成は不要です。やるのは、次の順番の確認と準備です。
 
-確認: `aws sts get-caller-identity` で、自分のアカウント ID が表示される。
+1. **自分の権限を確認する（最初にやる）。** 次の3つを、AWS のコンソール（ブラウザ）で試します。ここで拒否されたら、段階2・4のどこが進められないかが分かります。
+   - S3 でバケットを作れる
+   - CloudFront でディストリビューションを作れる
+   - IAM でロールを作れる（段階4で使う）
+
+   どれかが拒否されたら、そこで止めて、手順を相談してください。
+
+   先に、AWS Settings（https://settings.aws.com）の Project で、**自分のリージョン**（シドニー `ap-southeast-2` のはず）と、**プラン**（Free plan か Paid plan か）を確認してください。
+2. **ルートユーザーを日常で使わない。** ルートユーザーに MFA（多要素認証）が付いているかを確認し、付いていなければ設定する。普段の作業は、管理者権限を持つ IAM ユーザーで行う（IAM Identity Center は、この種類のアカウントでは使えない）。
+3. **予算アラートを、デプロイの前に作る**（Billing の Budgets。たとえば月 5 ドルを超えそうなら通知）。理由は、設定ミスで課金が増えたときに、早く気づくためです。すでに作ってあるなら、金額と通知先のメールだけ確認する。
+4. **AWS CLI を入れる。** この環境（ターミナル）には、まだ入っていません。入れたあと、認証する。
+   - IAM ユーザーなら `aws configure`
+   - `aws configure sso` は使わない（IAM Identity Center が使えないため）
+
+   アクセスキーを使う場合は、キーをリポジトリや `.env` に書かないこと（リポジトリにコミットすると流出します）。
+5. **リージョンを確認する。** このアカウントは、決められたリージョン（シドニー `ap-southeast-2` のはず）にしか、S3 を作れません。CloudFront はグローバルです。AWS CLI の既定のリージョンも、これに合わせてください。
+
+確認:
+
+```sh
+aws sts get-caller-identity
+```
+
+自分のアカウント ID が表示されれば成功です。表示されたアカウント ID が、デプロイしたい個人用のものであることも見比べてください。複数のアカウントを持っていると、別のアカウントに作ってしまう間違いが起きやすいためです。
 
 ### 段階2 手動で初回デプロイ
 
-1. S3 バケットを作る。パブリックアクセスはすべてブロックのままにする（CloudFront だけが読めるようにするため）。
+1. S3 バケットを、自分のリージョン（シドニー）に作る。パブリックアクセスはすべてブロックのままにする（CloudFront だけが読めるようにするため）。
 2. `pnpm -F web build` で `apps/web/dist/` を作る。
 3. `aws s3 sync apps/web/dist s3://バケット名 --delete` でアップロードする。
 4. CloudFront ディストリビューションを作る。
@@ -93,7 +133,7 @@ plan-a.md のステップ4と3を、次の範囲に絞って進めます。サ�
 ### 段階4 自動デプロイ
 
 1. GitHub Actions のワークフローを書く。`main` への push で、lint・型チェック・テスト・ビルドを順に実行し、`dist/` を S3 に同期して、CloudFront のキャッシュを削除する。
-2. AWS 側に、GitHub から引き受けられる IAM ロールを作る（OIDC）。ロールの権限は、このバケットへの書き込みと、このディストリビューションのキャッシュ削除だけに絞る。理由は、アクセスキーを GitHub に保存せずに済み、漏れたときの被害も小さくなるためです。
+2. AWS 側に、GitHub から引き受けられる IAM ロールを作る（OIDC）。まず、IAM に GitHub の OIDC プロバイダを作れるかを試す（このアカウントの種類で作れるかは、未確認）。ロールは `role/managed/` のパスの下には作らない（禁止されている）。ロールの権限は、このバケットへの書き込みと、このディストリビューションのキャッシュ削除だけに絞る。理由は、アクセスキーを GitHub に保存せずに済み、漏れたときの被害も小さくなるためです。
 3. `main` に小さな変更を push して、自動で反映されることを確認する。
 
 注意: アクセスキー（`AWS_ACCESS_KEY_ID` など）を GitHub の Secrets に入れる方法でも動きますが、長期の鍵が残るので、OIDC を使うことをおすすめします。
@@ -108,19 +148,33 @@ plan-a.md のステップ4と3を、次の範囲に絞って進めます。サ�
 
 | 内容 | 学べること |
 |---|---|
-| 独自ドメイン（Route 53 と ACM の証明書） | DNS、証明書 |
+| 独自ドメイン（Route 53 と ACM の証明書） | DNS、証明書。CloudFront 用の証明書は `us-east-1` に作る |
 | インフラをコードにする（AWS CDK か Terraform） | IaC。段階2の手作業を再現する |
 | バックエンド化（API Gateway + Lambda + DynamoDB） | サーバーレス。localStorage の代わりに保存する。型は項目を足すだけで移れる形にしてある |
 | 認証（Cognito） | ユーザーごとのデータ |
-| ログと監視（CloudWatch）、WAF | 運用 |
+| ログと監視（CloudWatch） | 運用。CloudFront と AWS WAF の組み合わせは、このアカウントでは使えない |
 
-## 決めておく点
+## 決まったこと・決めておく点
 
-1. 段階2（手動デプロイ）を、段階3の前にやるか、後にやるか。（前を推奨。いまのビルドで動く。AWS の学習が目的なので、早く着手できる）
-2. 段階4で GitHub Actions を使うか。（使う前提。リポジトリは GitHub にある）
-3. AWS のリージョンと、使うアカウント（個人用か、業務用か）。（個人用の、東京リージョンを推奨。業務用のアカウントで試すなら、先に管理者へ確認が必要）
+決まったこと:
+
+- 使うのは、個人用の AWS アカウント（プロジェクト）。業務用のアカウントは使わない。
+- 段階2（手動デプロイ）は、段階3（画面の最小の作業）の前にやる。いまのビルドで動き、AWS の学習が目的のため。
+
+決めておく点:
+
+1. 段階4で GitHub Actions を使うか。（使う前提。リポジトリは GitHub にある。段階1の権限確認で IAM ロールを作れなかった場合は、ここを見直す）
+2. AWS のリージョン。（決められたリージョン（シドニー `ap-southeast-2` のはず）を使う。選べない）
 
 ## 注意
 
 - 画面に載るデータはブラウザ内だけにあります。秘密情報は入りませんが、`.env` に何か置くなら、ビルドに含まれて公開されることに注意してください。
 - CloudFront と S3 は、この規模なら少額で済みます。ただし料金は設定やアクセス量で変わるので、段階1の予算アラートを先に作ってください。
+
+## 出典
+
+- [Choosing a plan - AWS Billing](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)（無料プランと有料プランの違い、6か月の期限）
+- [Supported AWS services for Sign up for AWS (new)](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.md)（使えるサービス、使えないサービス）
+- [AWS Regions for your projects](https://docs.aws.amazon.com/accounts/latest/reference/project-regions.html)（国ごとのリージョン、CloudFront の制限）
+- [Managed policies for your organization](https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.md)（制限の内容。IAM ロールは `role/managed/` のパスだけが禁止）
+- [AWS Free Tier now offers $200 in credits and 6-month free plan](https://aws.amazon.com/about-aws/whats-new/2025/07/aws-free-tier-credits-month-free-plan/)（無料プランの発表）

@@ -31,3 +31,8 @@ dist-ssr
 
 # typescript
 *.tsbuildinfo
+
+# planning docs (local only)
+docs/plan-a.md
+docs/roadmap-deploy-first.md
+docs/roadmap-plan-a.md
