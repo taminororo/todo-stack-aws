@@ -28,7 +28,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-
+*.md
+!README.md
 # typescript
 *.tsbuildinfo
 
